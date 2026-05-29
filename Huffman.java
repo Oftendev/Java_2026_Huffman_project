@@ -1,7 +1,6 @@
 import java.io.*;
 import java.util.*;
 
-
 // Программа сжатия и восстановления файлов методом Хаффмана.
 // Использование:
 // java Huffman -c <входной файл> <выходной файл> (сжатие)
@@ -17,7 +16,7 @@ public class Huffman {
 
         Node(byte b, int freq) {
             this.b = b;
-            this.freq = freq; 
+            this.freq = freq;
         }
 
         Node(int freq, Node left, Node right) {
@@ -29,7 +28,8 @@ public class Huffman {
         boolean isLeaf() {
             return left == null && right == null;
         }
-        //Обязательная реализация метода интерфейса comparable
+
+        // Обязательная реализация метода интерфейса comparable
         public int compareTo(Node o) {
             return this.freq - o.freq;
         }
@@ -41,20 +41,20 @@ public class Huffman {
         for (Map.Entry<Byte, Integer> e : freqMap.entrySet())
             pq.add(new Node(e.getKey(), e.getValue())); // Cтроим список с приоритетом узлов
         while (pq.size() > 1) {
-            Node l = pq.poll(); 
+            Node l = pq.poll();
             Node r = pq.poll();
-            pq.add(new Node(l.freq + r.freq, l, r)); //Берём 2 узла с наименьшими частотами и слепляем их в один (который запоминает их как своих дедей)
+            pq.add(new Node(l.freq + r.freq, l, r)); // Берём 2 узла с наименьшими частотами и слепляем их в один
+                                                     // (который запоминает их как своих дедей)
         }
         return pq.poll(); // Возвращаем полученный корень дерева
     }
 
     // Генерация кодов (символ -> строка битов)
     static void genCodes(Node node, String code, Map<Byte, String> map) {
-        // Просто идём рекурентно по дереву, записывая, куда мы поворачивали        
-        if (node.isLeaf()){
+        // Просто идём рекурентно по дереву, записывая, куда мы поворачивали
+        if (node.isLeaf()) {
             map.put(node.b, code);
-        } 
-        else {
+        } else {
             genCodes(node.left, code + "0", map);
             genCodes(node.right, code + "1", map);
         }
@@ -62,11 +62,11 @@ public class Huffman {
 
     // ========== СЖАТИЕ ==========
     static void compress(String inFile, String outFile) throws IOException {
-        /* 
-        byte[] data - список всех прочитанный байтов
-        Map<Byte, Integer> freq - словарь {байт: частота байта}
-        Map<Byte, String> codes - словарь {байт: Хаффман-код байта}
-        */
+        /*
+         * byte[] data - список всех прочитанный байтов
+         * Map<Byte, Integer> freq - словарь {байт: частота байта}
+         * Map<Byte, String> codes - словарь {байт: Хаффман-код байта}
+         */
 
         // Читаем весь файл
         byte[] data = new FileInputStream(inFile).readAllBytes();
@@ -76,7 +76,7 @@ public class Huffman {
         // Считаем частоты
         Map<Byte, Integer> freq = new HashMap<>();
         for (byte b : data) {
-            //Если byte - новый, то freq = 1. Если нет, то freq++
+            // Если byte - новый, то freq = 1. Если нет, то freq++
             freq.put(b, freq.getOrDefault(b, 0) + 1);
         }
         // Строим дерево и коды
@@ -84,8 +84,7 @@ public class Huffman {
         Map<Byte, String> codes = new HashMap<>();
         if (root.isLeaf()) {
             codes.put(root.b, "0");
-        }
-        else {
+        } else {
             genCodes(root, "", codes);
         }
 
@@ -111,17 +110,20 @@ public class Huffman {
             for (byte b : data) {
                 String code = codes.get(b); // Получаем код, соответствующий байту
                 for (char ch : code.toCharArray()) {
-                    buf = (buf << 1) | (ch == '1' ? 1 : 0); // Записываем коды в буффер, при его наолнении записываем полученный байт в файл
+                    buf = (buf << 1) | (ch == '1' ? 1 : 0); // Записываем коды в буффер, при его наолнении записываем
+                                                            // полученный байт в файл
                     bits++;
                     if (bits == 8) {
                         dos.writeByte(buf); // Байт собрался, записываем
-                        buf = 0; bits = 0;
+                        buf = 0;
+                        bits = 0;
                     }
                 }
             }
             if (bits > 0) {
                 // Обработка остатка битов (нужно дополнить их справа до байта)
-                // Это не страшно, т.к. мы ранее записали общее число битов, дополнение нулями мы просто не будем читать
+                // Это не страшно, т.к. мы ранее записали общее число битов, дополнение нулями
+                // мы просто не будем читать
                 buf <<= (8 - bits);
                 dos.writeByte(buf);
             }
@@ -132,7 +134,8 @@ public class Huffman {
     static void decompress(String inFile, String outFile) throws IOException {
         try (DataInputStream dis = new DataInputStream(new FileInputStream(inFile))) {
             // Проверка сигнатуры
-            if (dis.readInt() != 0x48494646) throw new IOException("Не Huffman файл");
+            if (dis.readInt() != 0x48494646)
+                throw new IOException("Не Huffman файл");
 
             // Читаем словарь
             int dictSize = dis.readInt();
@@ -150,28 +153,30 @@ public class Huffman {
             // Особый случай: дерево из одного листа
             if (root.isLeaf()) {
                 byte onlyByte = root.b;
-                int count = freq.get(onlyByte);          // количество повторений
+                int count = freq.get(onlyByte); // количество повторений
                 byte[] data = new byte[count];
-                Arrays.fill(data, onlyByte);             // заполняем массив одинаковыми байтами
+                Arrays.fill(data, onlyByte); // заполняем массив одинаковыми байтами
                 try (FileOutputStream fos = new FileOutputStream(outFile)) {
                     fos.write(data);
                 }
                 return;
             }
-            
+
             // Читаем битовый поток (записанные коды Хаффмана)
-            ByteArrayOutputStream out = new ByteArrayOutputStream(); // Временный буфер для распакованных байт (в теории может переполниться)
+            ByteArrayOutputStream out = new ByteArrayOutputStream(); // Временный буфер для распакованных байт (в теории
+                                                                     // может переполниться)
             Node cur = root; // Node для обхода по дереву
             long readBits = 0; // Обшее число прочитанных битов
             int currentByte = 0; // Прочитанный на данный момент байт
-            int bitsLeft = 0; // Показывает оставшееся непрочитанных битов в байте (нужно для последовательного извлечения битов и своевременной подгрузки нового байта)
+            int bitsLeft = 0; // Показывает оставшееся непрочитанных битов в байте (нужно для
+                              // последовательного извлечения битов и своевременной подгрузки нового байта)
 
             while (readBits < totalBits) {
                 if (bitsLeft == 0) {
                     currentByte = dis.readUnsignedByte();
                     bitsLeft = 8;
                 }
-                int bit = (currentByte >> (bitsLeft - 1)) & 1; 
+                int bit = (currentByte >> (bitsLeft - 1)) & 1;
                 bitsLeft--;
                 readBits++;
                 cur = (bit == 0) ? cur.left : cur.right;
@@ -188,19 +193,21 @@ public class Huffman {
         }
     }
 
-
     public static void main(String[] args) {
         if (args.length != 3) {
             System.out.println("""
-                Использование:  java Huffman -c <вход> <выход> (сжатие)
-                                java Huffman -d <вход> <выход> (распаковка)
-            """);
+                        Использование:  java Huffman -c <вход> <выход> (сжатие)
+                                        java Huffman -d <вход> <выход> (распаковка)
+                    """);
             return;
         }
         try {
-            if (args[0].equals("-c")) compress(args[1], args[2]);
-            else if (args[0].equals("-d")) decompress(args[1], args[2]);
-            else throw new IllegalArgumentException("Неверный режим");
+            if (args[0].equals("-c"))
+                compress(args[1], args[2]);
+            else if (args[0].equals("-d"))
+                decompress(args[1], args[2]);
+            else
+                throw new IllegalArgumentException("Неверный режим");
             System.out.println("Готово.");
         } catch (Exception e) {
             System.err.println("Ошибка: " + e.getMessage());
